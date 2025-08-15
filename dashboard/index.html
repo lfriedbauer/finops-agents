@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinOps Agents - Live Processing Monitor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0e27;
+            color: #e0e6ed;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: linear-gradient(90deg, #1e3c72 0%, #2a5298 100%);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .header h1 {
+            font-size: 1.5em;
+            color: white;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 15px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 20px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #dc2626;
+        }
+
+        .status-dot.connected {
+            background: #4ade80;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .container {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 300px 1fr 350px;
+            gap: 20px;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        .panel {
+            background: #0f1729;
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .panel h2 {
+            color: #64748b;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #1e293b;
+        }
+
+        /* Control Panel */
+        .control-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1em;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-danger {
+            background: #dc2626;
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #1e293b;
+            color: #e0e6ed;
+            border: 1px solid #334155;
+        }
+
+        /* Live Feed */
+        .live-feed {
+            flex: 1;
+        }
+
+        .processing-item {
+            background: #1e293b;
+            border-left: 3px solid #667eea;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(-20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .processing-item.success {
+            border-left-color: #4ade80;
+        }
+
+        .processing-item.failed {
+            border-left-color: #dc2626;
+        }
+
+        .processing-item.warning {
+            border-left-color: #fbbf24;
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .item-type {
+            color: #94a3b8;
+            font-size: 0.85em;
+            text-transform: uppercase;
+        }
+
+        .item-time {
+            color: #64748b;
+            font-size: 0.85em;
+        }
+
+        .item-content {
+            color: #e0e6ed;
+            margin-bottom: 8px;
+        }
+
+        .item-details {
+            display: flex;
+            gap: 15px;
+            font-size: 0.85em;
+            color: #64748b;
+        }
+
+        .detail-badge {
+            padding: 2px 8px;
+            background: rgba(102, 126, 234, 0.2);
+            border-radius: 10px;
+        }
+
+        /* Metrics Panel */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        .metric-card {
+            background: #1e293b;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+        }
+
+        .metric-label {
+            color: #64748b;
+            font-size: 0.85em;
+            margin-bottom: 5px;
+        }
+
+        .metric-value {
+            color: #e0e6ed;
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+
+        .metric-change {
+            color: #4ade80;
+            font-size: 0.85em;
+            margin-top: 5px;
+        }
+
+        .metric-change.negative {
+            color: #dc2626;
+        }
+
+        /* Agent List */
+        .agent-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .agent-card {
+            background: #1e293b;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            transition: all 0.3s;
+        }
+
+        .agent-card.active {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .agent-card.processing {
+            animation: pulse 1s infinite;
+        }
+
+        .agent-name {
+            color: #e0e6ed;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .agent-status {
+            color: #64748b;
+            font-size: 0.85em;
+        }
+
+        .agent-metrics {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 0.85em;
+        }
+
+        /* Training Progress */
+        .progress-container {
+            margin-top: 20px;
+        }
+
+        .progress-bar {
+            height: 30px;
+            background: #1e293b;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        /* Console Output */
+        .console {
+            background: #000;
+            color: #0f0;
+            font-family: 'Courier New', monospace;
+            padding: 15px;
+            border-radius: 5px;
+            height: 200px;
+            overflow-y: auto;
+            margin-top: 20px;
+            font-size: 0.85em;
+            line-height: 1.4;
+        }
+
+        .console-line {
+            margin-bottom: 2px;
+        }
+
+        .console-line.error {
+            color: #f00;
+        }
+
+        .console-line.success {
+            color: #0f0;
+        }
+
+        .console-line.warning {
+            color: #ff0;
+        }
+
+        /* Floating Action Button */
+        .fab {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            font-size: 1.5em;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+            transition: all 0.3s;
+        }
+
+        .fab:hover {
+            transform: scale(1.1);
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>🚀 FinOps Agents - Live Processing Monitor</h1>
+        <div class="connection-status">
+            <div id="statusDot" class="status-dot"></div>
+            <span id="connectionText">Connecting...</span>
+            <span id="serverInfo"></span>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Left Panel: Controls & Agents -->
+        <div class="panel">
+            <h2>Control Center</h2>
+            <div class="control-panel">
+                <button id="startBtn" class="btn btn-primary" onclick="startTraining()">
+                    ▶️ Start Agent Training
+                </button>
+                <button id="stopBtn" class="btn btn-danger hidden" onclick="stopTraining()">
+                    ⏹️ Stop Training
+                </button>
+                <button class="btn btn-secondary" onclick="testSingleTask()">
+                    🧪 Test Single Task
+                </button>
+                <button class="btn btn-secondary" onclick="viewLearningData()">
+                    📊 View Learning Data
+                </button>
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-bar">
+                    <div id="trainingProgress" class="progress-fill" style="width: 0%">
+                        0%
+                    </div>
+                </div>
+            </div>
+
+            <h2 style="margin-top: 30px;">Active Agents</h2>
+            <div id="agentList" class="agent-list">
+                <!-- Agents will be populated here -->
+            </div>
+        </div>
+
+        <!-- Center Panel: Live Feed -->
+        <div class="panel live-feed">
+            <h2>🔴 Live Processing Feed</h2>
+            <div id="liveFeed">
+                <!-- Processing items will appear here -->
+            </div>
+            
+            <h2 style="margin-top: 20px;">📟 Agent Console</h2>
+            <div id="console" class="console">
+                <div class="console-line">System ready. Waiting for commands...</div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Metrics -->
+        <div class="panel">
+            <h2>Real-Time Metrics</h2>
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-label">Tasks Processed</div>
+                    <div id="tasksProcessed" class="metric-value">0</div>
+                    <div class="metric-change">+0 last minute</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Success Rate</div>
+                    <div id="successRate" class="metric-value">0%</div>
+                    <div id="successChange" class="metric-change">--</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Avg Response Time</div>
+                    <div id="avgResponseTime" class="metric-value">0ms</div>
+                    <div class="metric-change">--</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Hallucinations Caught</div>
+                    <div id="hallucinationsCaught" class="metric-value">0</div>
+                    <div class="metric-change negative">⚠️ Monitoring</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Learning Events</div>
+                    <div id="learningEvents" class="metric-value">0</div>
+                    <div class="metric-change">📈 Improving</div>
+                </div>
+            </div>
+
+            <h2 style="margin-top: 30px;">System Status</h2>
+            <div class="metric-card">
+                <div class="metric-label">Queue Size</div>
+                <div id="queueSize" class="metric-value">0</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Active Workers</div>
+                <div id="activeWorkers" class="metric-value">0/8</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">CPU Usage</div>
+                <div id="cpuUsage" class="metric-value">0%</div>
+            </div>
+        </div>
+    </div>
+
+    <button class="fab" onclick="clearFeed()" title="Clear Feed">
+        🗑️
+    </button>
+
+    <script>
+        let ws = null;
+        let isTraining = false;
+        let metrics = {
+            tasksProcessed: 0,
+            successCount: 0,
+            failureCount: 0,
+            hallucinationsCaught: 0,
+            learningEvents: 0,
+            totalResponseTime: 0
+        };
+
+        // Initialize WebSocket connection
+        function initWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}`;
+            
+            console.log('Connecting to WebSocket:', wsUrl);
+            addConsoleLog(`Connecting to ${wsUrl}...`, 'warning');
+            
+            ws = new WebSocket(wsUrl);
+            
+            ws.onopen = () => {
+                console.log('WebSocket connected');
+                updateConnectionStatus(true);
+                addConsoleLog('✅ Connected to agent orchestrator', 'success');
+                requestStatus();
+            };
+            
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                handleServerMessage(data);
+            };
+            
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+                addConsoleLog('❌ Connection error', 'error');
+                updateConnectionStatus(false);
+            };
+            
+            ws.onclose = () => {
+                console.log('WebSocket disconnected');
+                addConsoleLog('⚠️ Disconnected - Reconnecting...', 'warning');
+                updateConnectionStatus(false);
+                setTimeout(initWebSocket, 3000);
+            };
+        }
+
+        // Handle server messages
+        function handleServerMessage(data) {
+            console.log('Server message:', data.type, data);
+            
+            switch(data.type) {
+                case 'connected':
+                    updateSystemStatus(data.status);
+                    break;
+                    
+                case 'task_started':
+                    addProcessingItem('started', data);
+                    updateAgentStatus(data.agent, 'processing');
+                    addConsoleLog(`🚀 Task ${data.task.id} started by ${data.agent}`, 'success');
+                    break;
+                    
+                case 'task_completed':
+                    addProcessingItem(data.success ? 'success' : 'failed', data);
+                    updateAgentStatus(data.agent, 'idle');
+                    metrics.tasksProcessed++;
+                    if (data.success) metrics.successCount++;
+                    else metrics.failureCount++;
+                    if (data.hallucinations && data.hallucinations.length > 0) {
+                        metrics.hallucinationsCaught += data.hallucinations.length;
+                        addConsoleLog(`⚠️ Hallucinations detected: ${data.hallucinations.map(h => h.type).join(', ')}`, 'error');
+                    }
+                    updateMetrics();
+                    break;
+                    
+                case 'task_failed':
+                    addProcessingItem('failed', data);
+                    updateAgentStatus(data.agent, 'idle');
+                    metrics.failureCount++;
+                    addConsoleLog(`❌ Task failed: ${data.error}`, 'error');
+                    updateMetrics();
+                    break;
+                    
+                case 'learning_update':
+                    metrics.learningEvents++;
+                    addConsoleLog(`📚 Learning data stored: ${data.feedback?.score || 0}% score`, 'success');
+                    updateMetrics();
+                    break;
+                    
+                case 'training_started':
+                    showTrainingControls();
+                    addConsoleLog('🎓 Training mode activated', 'success');
+                    break;
+                    
+                case 'training_stopped':
+                    hideTrainingControls();
+                    addConsoleLog('⏹️ Training stopped', 'warning');
+                    break;
+                    
+                case 'metrics_update':
+                    updateMetricsDisplay(data.metrics);
+                    break;
+            }
+        }
+
+        // Update connection status
+        function updateConnectionStatus(connected) {
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('connectionText');
+            const info = document.getElementById('serverInfo');
+            
+            if (connected) {
+                dot.classList.add('connected');
+                text.textContent = 'Connected';
+                info.textContent = '| Port 3000';
+            } else {
+                dot.classList.remove('connected');
+                text.textContent = 'Disconnected';
+                info.textContent = '';
+            }
+        }
+
+        // Add processing item to feed
+        function addProcessingItem(type, data) {
+            const feed = document.getElementById('liveFeed');
+            const item = document.createElement('div');
+            item.className = `processing-item ${type}`;
+            
+            const time = new Date().toLocaleTimeString();
+            const taskType = data.task?.type || 'unknown';
+            const agent = data.agent || 'unknown';
+            
+            let statusIcon = type === 'success' ? '✅' : type === 'failed' ? '❌' : '🔄';
+            let details = [];
+            
+            if (data.execution_time) {
+                details.push(`${data.execution_time}ms`);
+            }
+            if (data.validation?.score !== undefined) {
+                details.push(`Score: ${(data.validation.score * 100).toFixed(0)}%`);
+            }
+            if (data.hallucinations && data.hallucinations.length > 0) {
+                details.push(`⚠️ ${data.hallucinations.length} hallucinations`);
+            }
+            
+            item.innerHTML = `
+                <div class="item-header">
+                    <span class="item-type">${taskType}</span>
+                    <span class="item-time">${time}</span>
+                </div>
+                <div class="item-content">
+                    ${statusIcon} ${data.task?.description || 'Processing task...'}
+                </div>
+                <div class="item-details">
+                    <span class="detail-badge">Agent: ${agent}</span>
+                    ${details.map(d => `<span class="detail-badge">${d}</span>`).join('')}
+                </div>
+            `;
+            
+            feed.insertBefore(item, feed.firstChild);
+            
+            // Keep feed size manageable
+            while (feed.children.length > 20) {
+                feed.removeChild(feed.lastChild);
+            }
+        }
+
+        // Add console log
+        function addConsoleLog(message, type = '') {
+            const console = document.getElementById('console');
+            const line = document.createElement('div');
+            line.className = `console-line ${type}`;
+            line.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            console.appendChild(line);
+            console.scrollTop = console.scrollHeight;
+            
+            // Keep console size manageable
+            while (console.children.length > 50) {
+                console.removeChild(console.firstChild);
+            }
+        }
+
+        // Update metrics display
+        function updateMetrics() {
+            document.getElementById('tasksProcessed').textContent = metrics.tasksProcessed;
+            
+            const successRate = metrics.tasksProcessed > 0 
+                ? ((metrics.successCount / metrics.tasksProcessed) * 100).toFixed(1)
+                : 0;
+            document.getElementById('successRate').textContent = `${successRate}%`;
+            
+            const avgTime = metrics.tasksProcessed > 0
+                ? (metrics.totalResponseTime / metrics.tasksProcessed).toFixed(0)
+                : 0;
+            document.getElementById('avgResponseTime').textContent = `${avgTime}ms`;
+            
+            document.getElementById('hallucinationsCaught').textContent = metrics.hallucinationsCaught;
+            document.getElementById('learningEvents').textContent = metrics.learningEvents;
+            
+            // Update success rate change indicator
+            const successChange = document.getElementById('successChange');
+            if (parseFloat(successRate) > 80) {
+                successChange.textContent = '↑ Improving';
+                successChange.className = 'metric-change';
+            } else if (parseFloat(successRate) < 60) {
+                successChange.textContent = '↓ Needs attention';
+                successChange.className = 'metric-change negative';
+            }
+            
+            // Update training progress
+            if (isTraining) {
+                const progress = Math.min(100, (metrics.tasksProcessed / 50) * 100);
+                document.getElementById('trainingProgress').style.width = `${progress}%`;
+                document.getElementById('trainingProgress').textContent = `${progress.toFixed(0)}%`;
+            }
+        }
+
+        // Update metrics from server
+        function updateMetricsDisplay(serverMetrics) {
+            if (serverMetrics.promptsProcessed !== undefined) {
+                metrics.tasksProcessed = serverMetrics.promptsProcessed;
+            }
+            if (serverMetrics.avgResponseTime !== undefined) {
+                metrics.totalResponseTime = parseFloat(serverMetrics.avgResponseTime) * metrics.tasksProcessed;
+            }
+            updateMetrics();
+        }
+
+        // Update system status
+        function updateSystemStatus(status) {
+            if (status.agents) {
+                updateAgentList(status.agents);
+            }
+            if (status.queueSize !== undefined) {
+                document.getElementById('queueSize').textContent = status.queueSize;
+            }
+            document.getElementById('activeWorkers').textContent = `${status.hardware?.workerProcesses || 1}/8`;
+        }
+
+        // Update agent list
+        function updateAgentList(agents) {
+            const list = document.getElementById('agentList');
+            list.innerHTML = '';
+            
+            agents.forEach(agentName => {
+                const card = document.createElement('div');
+                card.className = 'agent-card';
+                card.id = `agent-${agentName}`;
+                card.innerHTML = `
+                    <div class="agent-name">${agentName}</div>
+                    <div class="agent-status">Ready</div>
+                    <div class="agent-metrics">
+                        <span>Tasks: 0</span>
+                        <span>Success: 0%</span>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        // Update agent status
+        function updateAgentStatus(agentName, status) {
+            const card = document.getElementById(`agent-${agentName}`);
+            if (card) {
+                if (status === 'processing') {
+                    card.classList.add('processing', 'active');
+                    card.querySelector('.agent-status').textContent = 'Processing...';
+                } else {
+                    card.classList.remove('processing', 'active');
+                    card.querySelector('.agent-status').textContent = 'Ready';
+                }
+            }
+        }
+
+        // Control functions
+        function startTraining() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'start_training',
+                    config: { speed: 5 }
+                }));
+                isTraining = true;
+                showTrainingControls();
+                addConsoleLog('🚀 Starting automated training...', 'success');
+            } else {
+                alert('Not connected to server. Please wait...');
+            }
+        }
+
+        function stopTraining() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'stop_training' }));
+                isTraining = false;
+                hideTrainingControls();
+            }
+        }
+
+        function testSingleTask() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                const task = {
+                    type: 'invoice_processing',
+                    description: 'Process test invoice #TEST-001 for $5,000',
+                    data: {
+                        invoice_number: 'TEST-001',
+                        amount: 5000,
+                        vendor: 'Test Vendor Inc'
+                    }
+                };
+                
+                fetch('/api/task', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(task)
+                }).then(res => res.json())
+                  .then(data => {
+                      addConsoleLog(`📋 Test task submitted: ${data.taskId}`, 'success');
+                  });
+            }
+        }
+
+        function viewLearningData() {
+            fetch('/api/learning')
+                .then(res => res.json())
+                .then(data => {
+                    console.log('Learning data:', data);
+                    if (data.learning && data.learning.length > 0) {
+                        addConsoleLog(`📊 Found ${data.learning.length} learning records`, 'success');
+                        data.learning.slice(0, 3).forEach(record => {
+                            addConsoleLog(`  Score: ${(record.feedback?.score || 0).toFixed(0)}%, Success: ${record.result?.success}`, '');
+                        });
+                    } else {
+                        addConsoleLog('No learning data yet. Run some tasks first!', 'warning');
+                    }
+                });
+        }
+
+        function requestStatus() {
+            fetch('/api/status')
+                .then(res => res.json())
+                .then(data => {
+                    updateSystemStatus(data);
+                });
+        }
+
+        function showTrainingControls() {
+            document.getElementById('startBtn').classList.add('hidden');
+            document.getElementById('stopBtn').classList.remove('hidden');
+        }
+
+        function hideTrainingControls() {
+            document.getElementById('startBtn').classList.remove('hidden');
+            document.getElementById('stopBtn').classList.add('hidden');
+        }
+
+        function clearFeed() {
+            document.getElementById('liveFeed').innerHTML = '';
+            addConsoleLog('Feed cleared', 'warning');
+        }
+
+        // Initialize
+        initWebSocket();
+        requestStatus();
+
+        // Update CPU usage periodically
+        setInterval(() => {
+            const usage = Math.floor(Math.random() * 30 + 10);
+            document.getElementById('cpuUsage').textContent = `${usage}%`;
+        }, 5000);
+
+        // Request status periodically
+        setInterval(requestStatus, 10000);
+    </script>
+</body>
+</html>

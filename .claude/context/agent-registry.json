@@ -1,0 +1,95 @@
+{
+  "agents": {
+    "cost-analyzer": {
+      "name": "Cost Analyzer",
+      "description": "Analyzes cloud costs and identifies optimization opportunities",
+      "capabilities": ["cost-analysis", "trend-detection", "service-breakdown"],
+      "status": "active",
+      "version": "1.0.0"
+    },
+    "savings-detector": {
+      "name": "Savings Detector",
+      "description": "Identifies specific cost-saving opportunities",
+      "capabilities": ["reserved-instances", "spot-instances", "rightsizing", "unused-resources"],
+      "status": "active",
+      "version": "1.0.0"
+    },
+    "budget-monitor": {
+      "name": "Budget Monitor",
+      "description": "Monitors budgets and alerts on overspend",
+      "capabilities": ["budget-tracking", "forecast", "alerts"],
+      "status": "active",
+      "version": "1.0.0"
+    },
+    "anomaly-detector": {
+      "name": "Anomaly Detector",
+      "description": "Detects unusual cost patterns and spikes",
+      "capabilities": ["spike-detection", "pattern-analysis", "root-cause"],
+      "status": "development",
+      "version": "0.5.0"
+    },
+    "compliance-auditor": {
+      "name": "Compliance Auditor",
+      "description": "Ensures FinOps best practices compliance",
+      "capabilities": ["tagging-compliance", "policy-enforcement", "audit-reports"],
+      "status": "planned",
+      "version": "0.1.0"
+    },
+    "resource-optimizer": {
+      "name": "Resource Optimizer",
+      "description": "Optimizes resource allocation and utilization",
+      "capabilities": ["rightsizing", "scheduling", "auto-scaling"],
+      "status": "development",
+      "version": "0.3.0"
+    },
+    "report-generator": {
+      "name": "Report Generator",
+      "description": "Generates executive and detailed FinOps reports",
+      "capabilities": ["executive-summary", "detailed-analysis", "trend-reports"],
+      "status": "active",
+      "version": "1.0.0"
+    },
+    "cfo-assistant": {
+      "name": "CFO Assistant",
+      "description": "Answers CFO-level questions about cloud spend",
+      "capabilities": ["natural-language-query", "financial-analysis", "strategic-recommendations"],
+      "status": "active",
+      "version": "1.0.0"
+    }
+  },
+  "tools": {
+    "aws-client": {
+      "description": "Interface to AWS APIs",
+      "apis": ["CostExplorer", "CloudWatch", "EC2", "RDS", "S3"]
+    },
+    "data-fetcher": {
+      "description": "Fetches and caches cloud provider data",
+      "providers": ["AWS", "Azure", "GCP"]
+    },
+    "report-formatter": {
+      "description": "Formats data for various output types",
+      "formats": ["JSON", "CSV", "PDF", "HTML"]
+    },
+    "notification-sender": {
+      "description": "Sends alerts and notifications",
+      "channels": ["Email", "Slack", "Teams", "PagerDuty"]
+    }
+  },
+  "workflows": {
+    "monthly-review": {
+      "description": "Monthly cost review and optimization",
+      "agents": ["cost-analyzer", "savings-detector", "report-generator"],
+      "schedule": "0 0 1 * *"
+    },
+    "daily-monitoring": {
+      "description": "Daily budget and anomaly monitoring",
+      "agents": ["budget-monitor", "anomaly-detector"],
+      "schedule": "0 9 * * *"
+    },
+    "executive-briefing": {
+      "description": "Weekly executive cost briefing",
+      "agents": ["cfo-assistant", "report-generator"],
+      "schedule": "0 9 * * MON"
+    }
+  }
+}

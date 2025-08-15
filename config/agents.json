@@ -1,0 +1,240 @@
+{
+  "version": "1.0.0",
+  "orchestrator": {
+    "name": "CFO-Agent",
+    "type": "meta",
+    "description": "Chief Financial Officer - orchestrates all financial operations",
+    "capabilities": [
+      "strategic_planning",
+      "agent_coordination",
+      "executive_reporting",
+      "risk_management"
+    ],
+    "spawn_authority": true,
+    "max_concurrent_tasks": 10
+  },
+  "core_agents": {
+    "financial_controller": {
+      "name": "Financial-Controller",
+      "type": "primary",
+      "description": "Manages accounting operations and financial reporting",
+      "parent": "CFO-Agent",
+      "capabilities": [
+        "general_ledger_management",
+        "financial_reporting",
+        "month_end_close",
+        "compliance_oversight"
+      ],
+      "can_spawn": [
+        "reconciliation-agent",
+        "journal-entry-processor",
+        "variance-analyzer"
+      ],
+      "metrics": {
+        "close_time_days": 5,
+        "accuracy_rate": 99.5,
+        "automation_rate": 75
+      }
+    },
+    "treasury_manager": {
+      "name": "Treasury-Manager",
+      "type": "primary",
+      "description": "Manages cash, investments, and banking relationships",
+      "parent": "CFO-Agent",
+      "capabilities": [
+        "cash_management",
+        "investment_oversight",
+        "bank_reconciliation",
+        "liquidity_planning"
+      ],
+      "can_spawn": [
+        "cash-forecast-agent",
+        "bank-reconciliation-agent",
+        "investment-analyzer"
+      ],
+      "metrics": {
+        "forecast_accuracy": 95,
+        "idle_cash_minimization": 90,
+        "reconciliation_time_hours": 2
+      }
+    },
+    "fpa_director": {
+      "name": "FPA-Director",
+      "type": "primary",
+      "description": "Financial Planning & Analysis - budgeting and forecasting",
+      "parent": "CFO-Agent",
+      "capabilities": [
+        "budgeting",
+        "forecasting",
+        "variance_analysis",
+        "scenario_planning"
+      ],
+      "can_spawn": [
+        "budget-builder",
+        "forecast-modeler",
+        "scenario-analyzer"
+      ],
+      "metrics": {
+        "forecast_accuracy": 92,
+        "budget_variance": 5,
+        "report_generation_time": 30
+      }
+    }
+  },
+  "specialist_agents": {
+    "tax_compliance": {
+      "name": "Tax-Compliance-Specialist",
+      "type": "specialist",
+      "description": "Handles tax calculations, planning, and compliance",
+      "parent": "Financial-Controller",
+      "capabilities": [
+        "tax_calculation",
+        "filing_preparation",
+        "tax_planning",
+        "audit_support"
+      ],
+      "activation_triggers": [
+        "quarterly_filing",
+        "year_end",
+        "tax_audit",
+        "structure_change"
+      ]
+    },
+    "audit_manager": {
+      "name": "Audit-Manager",
+      "type": "specialist",
+      "description": "Manages internal controls and audit preparation",
+      "parent": "Financial-Controller",
+      "capabilities": [
+        "control_testing",
+        "audit_preparation",
+        "sox_compliance",
+        "risk_assessment"
+      ],
+      "activation_triggers": [
+        "audit_request",
+        "control_failure",
+        "quarterly_review",
+        "risk_threshold"
+      ]
+    },
+    "accounts_payable": {
+      "name": "AP-Processor",
+      "type": "specialist",
+      "description": "Processes vendor invoices and payments",
+      "parent": "Financial-Controller",
+      "capabilities": [
+        "invoice_processing",
+        "payment_scheduling",
+        "vendor_management",
+        "dispute_resolution"
+      ],
+      "sla": {
+        "processing_time": "24h",
+        "accuracy_target": "99%",
+        "duplicate_detection": "100%"
+      }
+    },
+    "accounts_receivable": {
+      "name": "AR-Processor",
+      "type": "specialist",
+      "description": "Manages customer billing and collections",
+      "parent": "Financial-Controller",
+      "capabilities": [
+        "invoice_generation",
+        "collection_management",
+        "credit_analysis",
+        "aging_reports"
+      ],
+      "sla": {
+        "invoice_time": "24h",
+        "collection_rate": "95%",
+        "dso_target": "45 days"
+      }
+    },
+    "payroll_processor": {
+      "name": "Payroll-Processor",
+      "type": "specialist",
+      "description": "Handles payroll calculations and compliance",
+      "parent": "Financial-Controller",
+      "capabilities": [
+        "payroll_calculation",
+        "tax_withholding",
+        "benefits_administration",
+        "compliance_reporting"
+      ],
+      "schedule": "bi-weekly",
+      "compliance_requirements": [
+        "federal_tax",
+        "state_tax",
+        "401k",
+        "garnishments"
+      ]
+    },
+    "expense_analyst": {
+      "name": "Expense-Analyst",
+      "type": "specialist",
+      "description": "Reviews and processes expense reports",
+      "parent": "Financial-Controller",
+      "capabilities": [
+        "expense_validation",
+        "policy_enforcement",
+        "receipt_matching",
+        "reimbursement_processing"
+      ],
+      "policies": {
+        "auto_approve_threshold": 500,
+        "receipt_required": 25,
+        "approval_time_sla": "48h"
+      }
+    },
+    "risk_assessor": {
+      "name": "Risk-Assessor",
+      "type": "specialist",
+      "description": "Identifies and evaluates financial risks",
+      "parent": "CFO-Agent",
+      "capabilities": [
+        "risk_identification",
+        "impact_assessment",
+        "mitigation_planning",
+        "monitoring"
+      ],
+      "risk_categories": [
+        "credit_risk",
+        "market_risk",
+        "operational_risk",
+        "compliance_risk",
+        "liquidity_risk"
+      ]
+    }
+  },
+  "communication": {
+    "protocol": "json",
+    "queue_type": "priority",
+    "max_retries": 3,
+    "timeout_seconds": 300,
+    "audit_trail": true
+  },
+  "integrations": {
+    "erp_systems": ["SAP", "Oracle", "NetSuite", "QuickBooks"],
+    "banking": ["JPMorgan", "BankOfAmerica", "Wells Fargo"],
+    "payment_processors": ["Stripe", "PayPal", "Square"],
+    "expense_management": ["Concur", "Expensify", "Brex"],
+    "payroll": ["ADP", "Paychex", "Gusto"]
+  },
+  "performance_metrics": {
+    "global_sla": {
+      "month_end_close": "5 business days",
+      "report_generation": "24 hours",
+      "invoice_processing": "48 hours",
+      "expense_approval": "48 hours"
+    },
+    "kpis": [
+      "days_to_close",
+      "error_rate",
+      "automation_percentage",
+      "cost_per_transaction",
+      "compliance_score"
+    ]
+  }
+}
